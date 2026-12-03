@@ -1,0 +1,1 @@
+var e=`open`,t={code:`OOO 0x04`,when:`20 December 2026`,detail:`The venue is to be announced.`};export{e as n,t};

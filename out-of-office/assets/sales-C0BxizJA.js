@@ -1,0 +1,1 @@
+var e=`open`,t={code:`OOO 0x04`,when:`Sunday 20 December 2026, 5PM`,venueShort:`3 Gray Close, Sabo, Yaba`,venueFull:`3 Gray Close, off St. Agnes Close, by Birrel Avenue, Herbert Macaulay Way, Sabo, Yaba, Lagos`,detail:`3 Gray Close, off St. Agnes Close, by Birrel Avenue, Herbert Macaulay Way, Sabo, Yaba, Lagos.`};export{e as n,t};

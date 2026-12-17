@@ -1,0 +1,410 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Fruitfly World — gaussian</title>
+<style>
+  :root { --ink:#eef2f4; --muted:#8aa0ab; --line:rgba(255,255,255,.08); --panel:rgba(8,11,16,.64); }
+  * { box-sizing:border-box; }
+  html,body { margin:0; height:100%; background:#01020a; color:var(--ink);
+    font:13px/1.5 system-ui,-apple-system,Segoe UI,Roboto,sans-serif; overflow:hidden; }
+  #c { position:fixed; inset:0; display:block; }
+  #panel { position:fixed; top:14px; left:14px; width:250px; padding:14px 14px 12px;
+    background:var(--panel); border:1px solid var(--line); border-radius:14px;
+    backdrop-filter:blur(12px); -webkit-backdrop-filter:blur(12px); user-select:none; z-index:5;
+    max-height:calc(100vh - 28px); overflow:auto; }
+  #panel h1 { margin:0 0 2px; font-size:14px; letter-spacing:.3px; font-weight:650; }
+  #panel .sub { margin:0 0 10px; color:var(--muted); font-size:11px; }
+  .grp { margin:10px 0 4px; font-size:10px; letter-spacing:.14em; text-transform:uppercase; color:#5f7483; }
+  .row { display:flex; align-items:center; justify-content:space-between; gap:8px; margin:8px 0; }
+  .row label { color:var(--muted); font-size:11.5px; }
+  .row output { color:var(--ink); font-variant-numeric:tabular-nums; font-size:11px; min-width:34px; text-align:right; }
+  input[type=range] { -webkit-appearance:none; appearance:none; width:120px; height:3px; border-radius:3px;
+    background:linear-gradient(90deg,#ffb15a,#4cc3ff); outline:none; }
+  input[type=range]::-webkit-slider-thumb { -webkit-appearance:none; width:13px; height:13px; border-radius:50%;
+    background:#fff; cursor:pointer; box-shadow:0 0 6px rgba(255,200,140,.8); }
+  .btns { display:flex; gap:6px; margin-top:10px; flex-wrap:wrap; }
+  button, select { font:inherit; font-size:11.5px; color:var(--ink); background:rgba(255,255,255,.06);
+    border:1px solid var(--line); border-radius:8px; padding:6px 10px; cursor:pointer; }
+  button:hover, select:hover { background:rgba(255,255,255,.12); }
+  button.on { background:rgba(255,180,100,.18); border-color:rgba(255,180,100,.5); color:#ffe6c7; }
+  select { width:100%; margin-top:2px; }
+  #hint { position:fixed; bottom:12px; left:50%; transform:translateX(-50%); color:var(--muted);
+    font-size:11px; z-index:5; text-align:center; pointer-events:none; }
+  #fps { position:fixed; top:14px; right:16px; color:var(--muted); font-size:11px;
+    font-variant-numeric:tabular-nums; z-index:5; }
+  #load { position:fixed; inset:0; display:flex; align-items:center; justify-content:center;
+    flex-direction:column; gap:10px; color:var(--muted); z-index:8; background:#01020a; }
+  #load .bar { width:180px; height:3px; background:rgba(255,255,255,.1); border-radius:3px; overflow:hidden; }
+  #load .bar i { display:block; height:100%; width:0; background:linear-gradient(90deg,#ffb15a,#4cc3ff); transition:width .2s; }
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<div id="fps">—</div>
+<div id="load"><div>summoning the fly…</div><div class="bar"><i id="bar"></i></div></div>
+<div id="panel">
+  <h1>Fruitfly World</h1>
+  <p class="sub">your fly as light · a swarm around it · drag to orbit · cursor pushes the swarm</p>
+
+  <div class="grp">The hero fly</div>
+  <div class="row"><label>Glow</label><input id="hglow" type="range" min="0.2" max="2.4" step="0.05" value="1.2"><output id="hglowv"></output></div>
+  <div class="row"><label>Point size</label><input id="hsize" type="range" min="0.3" max="3" step="0.1" value="1.1"><output id="hsizev"></output></div>
+  <div class="row"><label>Dissolve</label><input id="hdiss" type="range" min="0" max="1" step="0.01" value="0"><output id="hdissv"></output></div>
+  <div class="row"><label>Spin</label><input id="hspin" type="range" min="0" max="2" step="0.05" value="0.5"><output id="hspinv"></output></div>
+
+  <div class="grp">The swarm</div>
+  <div class="row"><label>Size</label><input id="count" type="range" min="0" max="2400" step="50" value="800"><output id="countv"></output></div>
+  <div class="row"><label>Separation</label><input id="sep" type="range" min="0" max="3" step="0.05" value="1.3"><output id="sepv"></output></div>
+  <div class="row"><label>Alignment</label><input id="ali" type="range" min="0" max="3" step="0.05" value="1.0"><output id="aliv"></output></div>
+  <div class="row"><label>Cohesion</label><input id="coh" type="range" min="0" max="3" step="0.05" value="0.9"><output id="cohv"></output></div>
+  <div class="row"><label>Orbit pull</label><input id="pull" type="range" min="0" max="2" step="0.05" value="0.8"><output id="pullv"></output></div>
+  <div class="row"><label>Speed</label><input id="spd" type="range" min="0.2" max="3" step="0.05" value="1.1"><output id="spdv"></output></div>
+  <div class="row"><label>Glow</label><input id="sglow" type="range" min="0.2" max="2.2" step="0.05" value="1.0"><output id="sglowv"></output></div>
+
+  <div class="grp">Look</div>
+  <select id="palette">
+    <option value="motion">Swarm: motion hue</option>
+    <option value="aurora">Swarm: aurora</option>
+    <option value="ember">Swarm: ember</option>
+    <option value="ice">Swarm: ice</option>
+  </select>
+  <select id="herocol">
+    <option value="amber">Fly: amber</option>
+    <option value="iris">Fly: iris (depth)</option>
+    <option value="ghost">Fly: ghost white</option>
+    <option value="acid">Fly: acid green</option>
+  </select>
+
+  <div class="btns">
+    <button id="showhero" class="on">Fly</button>
+    <button id="showswarm" class="on">Swarm</button>
+    <button id="trails" class="on">Trails</button>
+    <button id="orbit" class="on">Auto-orbit</button>
+    <button id="pause">Pause</button>
+    <button id="reset">Reset</button>
+  </div>
+</div>
+<div id="hint">one world — the fly, the swarm, the field · built to be rebuilt for gorave</div>
+
+<script type="importmap">
+{ "imports": {
+  "three": "https://cdn.jsdelivr.net/npm/three@0.161.0/build/three.module.js",
+  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.161.0/examples/jsm/"
+}}
+</script>
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+
+const $ = (id) => document.getElementById(id);
+const FLY_URL = '/models/fly.glb';
+const HERO_RADIUS = 70, BOUNDS = 240;
+
+// ---------- renderer / scene ----------
+const canvas = $('c');
+const renderer = new THREE.WebGLRenderer({ canvas, antialias:true, powerPreference:'high-performance' });
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+renderer.setSize(innerWidth, innerHeight);
+
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x01020a);
+scene.fog = new THREE.FogExp2(0x01020a, 0.0018);
+
+const camera = new THREE.PerspectiveCamera(58, innerWidth/innerHeight, 0.1, 5000);
+camera.position.set(0, 40, 360);
+
+const controls = new OrbitControls(camera, canvas);
+controls.enableDamping = true; controls.dampingFactor = 0.06;
+controls.autoRotate = true; controls.autoRotateSpeed = 0.3;
+controls.minDistance = 90; controls.maxDistance = 1400;
+
+// distant stars
+(() => {
+  const n = 1100, pos = new Float32Array(n*3);
+  for (let i=0;i<n;i++){ const r=1200+Math.random()*1200, t=Math.random()*6.283, p=Math.acos(2*Math.random()-1);
+    pos[i*3]=r*Math.sin(p)*Math.cos(t); pos[i*3+1]=r*Math.sin(p)*Math.sin(t); pos[i*3+2]=r*Math.cos(p); }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos,3));
+  scene.add(new THREE.Points(g, new THREE.PointsMaterial({ color:0x6f8bbf, size:1.3, sizeAttenuation:false, transparent:true, opacity:0.5 })));
+})();
+
+// ---------- gaussian splat material ----------
+function gaussianMaterial(sizeScale, intensity) {
+  return new THREE.ShaderMaterial({
+    uniforms: { uSizeScale:{value:sizeScale}, uIntensity:{value:intensity} },
+    vertexShader: `
+      attribute float size; attribute vec3 color;
+      varying vec3 vColor; uniform float uSizeScale;
+      void main(){
+        vColor = color;
+        vec4 mv = modelViewMatrix * vec4(position,1.0);
+        gl_PointSize = size * uSizeScale * (330.0 / max(-mv.z, 1.0));
+        gl_Position = projectionMatrix * mv;
+      }`,
+    fragmentShader: `
+      precision mediump float;
+      varying vec3 vColor; uniform float uIntensity;
+      void main(){
+        vec2 d = gl_PointCoord - vec2(0.5);
+        float r2 = dot(d,d) * 4.0;
+        float a = exp(-r2 * 3.2);
+        if (a < 0.004) discard;
+        gl_FragColor = vec4(vColor * uIntensity, a);
+      }`,
+    transparent:true, blending:THREE.AdditiveBlending, depthWrite:false, depthTest:false,
+  });
+}
+
+// ---------- state ----------
+const state = {
+  hglow:1.2, hsize:1.1, hdiss:0, hspin:0.5,
+  count:800, sep:1.3, ali:1.0, coh:0.9, pull:0.8, speed:1.1, sglow:1.0,
+  palette:'motion', herocol:'amber',
+  showhero:true, showswarm:true, trails:true, paused:false,
+};
+
+// ================= HERO FLY =================
+const heroGroup = new THREE.Group(); scene.add(heroGroup);
+let heroBase=null, heroJitter=null, heroPos=null, heroGeo=null, heroCore=null, heroHalo=null, heroN=0;
+const tmpV = new THREE.Vector3();
+
+function heroColorFor(x,y,z,i,out){
+  switch(state.herocol){
+    case 'amber': out.setHSL(0.09 + Math.random()*0.03, 0.85, 0.55); break;
+    case 'iris':  out.setHSL((0.6 + (y/HERO_RADIUS)*0.25 +1)%1, 0.75, 0.55); break;
+    case 'ghost': out.setHSL(0.58, 0.08, 0.82); break;
+    case 'acid':  out.setHSL(0.26, 0.8, 0.55); break;
+  }
+}
+
+function buildHero(raw){
+  // center + scale to HERO_RADIUS
+  const box = new THREE.Box3();
+  const v = new THREE.Vector3();
+  for (let i=0;i<raw.length;i+=3){ v.set(raw[i],raw[i+1],raw[i+2]); box.expandByPoint(v); }
+  const c = box.getCenter(new THREE.Vector3());
+  const sz = box.getSize(new THREE.Vector3());
+  const scale = (HERO_RADIUS*2) / Math.max(sz.x, sz.y, sz.z, 1e-3);
+  heroN = raw.length/3;
+  heroBase = new Float32Array(raw.length);
+  heroJitter = new Float32Array(raw.length);
+  for (let i=0;i<raw.length;i+=3){
+    heroBase[i]   = (raw[i]-c.x)*scale;
+    heroBase[i+1] = (raw[i+1]-c.y)*scale;
+    heroBase[i+2] = (raw[i+2]-c.z)*scale;
+    heroJitter[i]=(Math.random()-0.5); heroJitter[i+1]=(Math.random()-0.5); heroJitter[i+2]=(Math.random()-0.5);
+  }
+  heroGeo = new THREE.BufferGeometry();
+  heroPos = new THREE.BufferAttribute(new Float32Array(heroBase), 3).setUsage(THREE.DynamicDrawUsage);
+  const col = new THREE.BufferAttribute(new Float32Array(raw.length), 3);
+  const siz = new THREE.BufferAttribute(new Float32Array(heroN), 1);
+  const tc = new THREE.Color();
+  for (let i=0,j=0;i<raw.length;i+=3,j++){
+    heroColorFor(heroBase[i],heroBase[i+1],heroBase[i+2],j,tc);
+    col.array[i]=tc.r; col.array[i+1]=tc.g; col.array[i+2]=tc.b;
+    siz.array[j]=3.0+Math.random()*2.5;
+  }
+  heroGeo.setAttribute('position', heroPos);
+  heroGeo.setAttribute('color', col);
+  heroGeo.setAttribute('size', siz);
+  heroHalo = new THREE.Points(heroGeo, gaussianMaterial(2.4, 0.45*state.hglow));
+  heroCore = new THREE.Points(heroGeo, gaussianMaterial(1.0, 1.3*state.hglow));
+  heroHalo.frustumCulled = heroCore.frustumCulled = false;
+  heroGroup.add(heroHalo); heroGroup.add(heroCore);
+}
+
+function recolorHero(){
+  if (!heroGeo) return;
+  const col = heroGeo.getAttribute('color'); const tc = new THREE.Color();
+  for (let i=0,j=0;i<col.array.length;i+=3,j++){
+    heroColorFor(heroBase[i],heroBase[i+1],heroBase[i+2],j,tc);
+    col.array[i]=tc.r; col.array[i+1]=tc.g; col.array[i+2]=tc.b;
+  }
+  col.needsUpdate = true;
+}
+
+function updateHero(dt){
+  heroGroup.visible = state.showhero && !!heroGeo;
+  if (!heroGeo || !state.showhero) return;
+  if (!state.paused) heroGroup.rotation.y += dt * 0.25 * state.hspin;
+  const d = state.hdiss, pa = heroPos.array;
+  if (d > 0.0001){
+    const amp = d * 80;
+    for (let i=0;i<pa.length;i++) pa[i] = heroBase[i] + heroJitter[i]*amp;
+  } else {
+    pa.set(heroBase);
+  }
+  heroPos.needsUpdate = true;
+}
+
+// load the fly
+const loader = new GLTFLoader();
+loader.load(FLY_URL, (gltf) => {
+  const out = [];
+  gltf.scene.updateMatrixWorld(true);
+  const v = new THREE.Vector3();
+  let total = 0;
+  gltf.scene.traverse(o => { if (o.isMesh && o.geometry?.attributes?.position) total += o.geometry.attributes.position.count; });
+  const TARGET = 65000;
+  const stride = Math.max(1, Math.floor(total / TARGET));
+  gltf.scene.traverse(o => {
+    if (!(o.isMesh && o.geometry?.attributes?.position)) return;
+    const pos = o.geometry.attributes.position, m = o.matrixWorld;
+    for (let i=0;i<pos.count;i+=stride){ v.fromBufferAttribute(pos,i).applyMatrix4(m); out.push(v.x,v.y,v.z); }
+  });
+  buildHero(new Float32Array(out));
+  $('load').style.display = 'none';
+}, (e) => {
+  if (e.lengthComputable) $('bar').style.width = Math.round(e.loaded/e.total*100)+'%';
+}, (err) => {
+  $('load').innerHTML = '<div>could not load the fly — the swarm still flies</div>';
+  setTimeout(()=>{ $('load').style.display='none'; }, 1800);
+  console.error('fly load failed', err);
+});
+
+// ================= SWARM =================
+const PERC = 24, SEP_D = 12, TRAIL = 12;
+let boids = [], sgeo, sPos, sCol, sSize, sCore, sHalo;
+let trailGeo, trailPos, trailCol, trailPoints, trailHead=0;
+const cell = new Map();
+const PAL = { aurora:[0.47,0.78], ember:[0.0,0.12], ice:[0.52,0.62] };
+const tmpCol = new THREE.Color();
+
+function palColor(out, speed, heading){
+  const p = state.palette;
+  if (p==='motion'){ out.setHSL((heading/6.2832+1)%1, 0.72, 0.56); return; }
+  const [a,b]=PAL[p]; const t=Math.min(1,speed/3); out.setHSL(a+(b-a)*t, 0.8, 0.46+t*0.22);
+}
+
+function buildSwarm(n){
+  if (sCore){ scene.remove(sCore); scene.remove(sHalo); sgeo.dispose(); }
+  if (trailPoints){ scene.remove(trailPoints); trailGeo.dispose(); }
+  boids = new Array(n);
+  for (let i=0;i<n;i++){
+    const a=Math.random()*6.283, p=Math.acos(2*Math.random()-1), r=HERO_RADIUS+20+Math.random()*120;
+    boids[i]={ x:r*Math.sin(p)*Math.cos(a), y:r*Math.sin(p)*Math.sin(a), z:r*Math.cos(p),
+      vx:(Math.random()-0.5), vy:(Math.random()-0.5), vz:(Math.random()-0.5) };
+  }
+  sgeo = new THREE.BufferGeometry();
+  sPos = new THREE.BufferAttribute(new Float32Array(n*3),3).setUsage(THREE.DynamicDrawUsage);
+  sCol = new THREE.BufferAttribute(new Float32Array(n*3),3).setUsage(THREE.DynamicDrawUsage);
+  sSize = new THREE.BufferAttribute(new Float32Array(n),1);
+  for (let i=0;i<n;i++) sSize.array[i]=5+Math.random()*4;
+  sgeo.setAttribute('position',sPos); sgeo.setAttribute('color',sCol); sgeo.setAttribute('size',sSize);
+  sHalo = new THREE.Points(sgeo, gaussianMaterial(2.5, 0.45*state.sglow));
+  sCore = new THREE.Points(sgeo, gaussianMaterial(1.0, 1.35*state.sglow));
+  sHalo.frustumCulled = sCore.frustumCulled = false;
+  scene.add(sHalo); scene.add(sCore);
+  trailGeo = new THREE.BufferGeometry();
+  trailPos = new THREE.BufferAttribute(new Float32Array(n*TRAIL*3),3).setUsage(THREE.DynamicDrawUsage);
+  trailCol = new THREE.BufferAttribute(new Float32Array(n*TRAIL*3),3).setUsage(THREE.DynamicDrawUsage);
+  const tsz = new THREE.BufferAttribute(new Float32Array(n*TRAIL),1);
+  for (let i=0;i<n*TRAIL;i++) tsz.array[i]=2.2;
+  trailGeo.setAttribute('position',trailPos); trailGeo.setAttribute('color',trailCol); trailGeo.setAttribute('size',tsz);
+  trailPoints = new THREE.Points(trailGeo, gaussianMaterial(1.0, 0.45*state.sglow));
+  trailPoints.frustumCulled=false; scene.add(trailPoints);
+  trailHead=0; state.count=n;
+}
+
+// mouse
+const ray=new THREE.Raycaster(); const ndc=new THREE.Vector2(999,999);
+const mouseWorld=new THREE.Vector3(); let mouseActive=false;
+addEventListener('pointermove',(e)=>{ ndc.x=(e.clientX/innerWidth)*2-1; ndc.y=-(e.clientY/innerHeight)*2+1; mouseActive=true; });
+addEventListener('pointerleave',()=>{ mouseActive=false; });
+
+function stepSwarm(dt){
+  const n = boids.length; if (!n){ if(sCore){sCore.visible=sHalo.visible=false;} if(trailPoints)trailPoints.visible=false; return; }
+  const vis = state.showswarm; sCore.visible=sHalo.visible=vis; if(!vis){ trailPoints.visible=false; return; }
+  cell.clear(); const cs=PERC;
+  for (let i=0;i<n;i++){ const b=boids[i];
+    const key=(Math.floor(b.x/cs))+','+(Math.floor(b.y/cs))+','+(Math.floor(b.z/cs));
+    let arr=cell.get(key); if(!arr){arr=[];cell.set(key,arr);} arr.push(i); }
+  if (mouseActive){ ray.setFromCamera(ndc,camera); ray.ray.at(340, mouseWorld); }
+  const maxS=2.2*state.speed, maxF=0.06*state.speed, sepD2=SEP_D*SEP_D, perc2=PERC*PERC;
+  const pa=sPos.array, ca=sCol.array;
+  for (let i=0;i<n;i++){
+    const b=boids[i];
+    let sx=0,sy=0,sz=0,ax=0,ay=0,az=0,cx=0,cy=0,cz=0,sC=0,aC=0;
+    const gx=Math.floor(b.x/cs),gy=Math.floor(b.y/cs),gz=Math.floor(b.z/cs);
+    for(let ox=-1;ox<=1;ox++)for(let oy=-1;oy<=1;oy++)for(let oz=-1;oz<=1;oz++){
+      const arr=cell.get((gx+ox)+','+(gy+oy)+','+(gz+oz)); if(!arr)continue;
+      for(let k=0;k<arr.length;k++){ const j=arr[k]; if(j===i)continue; const o=boids[j];
+        const dx=b.x-o.x,dy=b.y-o.y,dz=b.z-o.z,d2=dx*dx+dy*dy+dz*dz;
+        if(d2>perc2||d2===0)continue;
+        if(d2<sepD2){ const inv=1/Math.sqrt(d2); sx+=dx*inv;sy+=dy*inv;sz+=dz*inv;sC++; }
+        ax+=o.vx;ay+=o.vy;az+=o.vz;aC++; cx+=o.x;cy+=o.y;cz+=o.z;
+      }
+    }
+    let fx=0,fy=0,fz=0;
+    if(sC>0){ fx+=sx/sC*state.sep; fy+=sy/sC*state.sep; fz+=sz/sC*state.sep; }
+    if(aC>0){ fx+=(ax/aC)*0.05*state.ali; fy+=(ay/aC)*0.05*state.ali; fz+=(az/aC)*0.05*state.ali;
+      const tx=cx/aC-b.x,ty=cy/aC-b.y,tz=cz/aC-b.z;
+      fx+=tx*0.0009*state.coh; fy+=ty*0.0009*state.coh; fz+=tz*0.0009*state.coh; }
+    // orbit the hero: pull toward a shell at ~HERO_RADIUS+45, with tangential swirl
+    const rr=Math.hypot(b.x,b.y,b.z)||1e-3; const shell=HERO_RADIUS+45;
+    const radial=(shell-rr)/shell; fx+=(b.x/rr)*radial*0.06*state.pull; fy+=(b.y/rr)*radial*0.06*state.pull; fz+=(b.z/rr)*radial*0.06*state.pull;
+    // swirl (tangent around Y)
+    fx+= -b.z/rr*0.02*state.pull; fz+= b.x/rr*0.02*state.pull;
+    // push out of the fly's core
+    if(rr<HERO_RADIUS){ const push=(HERO_RADIUS-rr)/HERO_RADIUS; fx+=(b.x/rr)*push*0.12; fy+=(b.y/rr)*push*0.12; fz+=(b.z/rr)*push*0.12; }
+    if(mouseActive){ const dx=b.x-mouseWorld.x,dy=b.y-mouseWorld.y,dz=b.z-mouseWorld.z,d2=dx*dx+dy*dy+dz*dz;
+      if(d2<110*110&&d2>1){ const f=130/d2; fx+=dx*f;fy+=dy*f;fz+=dz*f; } }
+    const m=BOUNDS; if(b.x>m)fx-=(b.x-m)*0.004;else if(b.x<-m)fx-=(b.x+m)*0.004;
+    if(b.y>m)fy-=(b.y-m)*0.004;else if(b.y<-m)fy-=(b.y+m)*0.004;
+    if(b.z>m)fz-=(b.z-m)*0.004;else if(b.z<-m)fz-=(b.z+m)*0.004;
+    const fl=Math.hypot(fx,fy,fz); if(fl>maxF){ const s=maxF/fl; fx*=s;fy*=s;fz*=s; }
+    b.vx+=fx*dt*60; b.vy+=fy*dt*60; b.vz+=fz*dt*60;
+    let sp=Math.hypot(b.vx,b.vy,b.vz); const minS=0.4*state.speed;
+    if(sp>maxS){ const s=maxS/sp; b.vx*=s;b.vy*=s;b.vz*=s;sp=maxS; }
+    else if(sp<minS&&sp>0){ const s=minS/sp; b.vx*=s;b.vy*=s;b.vz*=s;sp=minS; }
+    b.x+=b.vx*dt*60; b.y+=b.vy*dt*60; b.z+=b.vz*dt*60;
+    pa[i*3]=b.x; pa[i*3+1]=b.y; pa[i*3+2]=b.z;
+    const heading=Math.atan2(b.vz,b.vx)+Math.atan2(b.vy,Math.hypot(b.vx,b.vz))*0.5;
+    palColor(tmpCol, sp, heading); ca[i*3]=tmpCol.r; ca[i*3+1]=tmpCol.g; ca[i*3+2]=tmpCol.b;
+  }
+  sPos.needsUpdate=true; sCol.needsUpdate=true;
+  if(state.trails){ trailPoints.visible=true; const tp=trailPos.array, tc=trailCol.array, slot=trailHead;
+    for(let i=0;i<n;i++){ const base=(i*TRAIL+slot)*3; tp[base]=boids[i].x;tp[base+1]=boids[i].y;tp[base+2]=boids[i].z;
+      tc[base]=ca[i*3]*0.8;tc[base+1]=ca[i*3+1]*0.8;tc[base+2]=ca[i*3+2]*0.8; }
+    trailHead=(trailHead+1)%TRAIL; trailPos.needsUpdate=true; trailCol.needsUpdate=true;
+  } else trailPoints.visible=false;
+}
+
+// ---------- controls ----------
+function bindRange(id,key){ const el=$(id),out=$(id+'v'); const show=()=>out.textContent=el.value;
+  el.addEventListener('input',()=>{ state[key]=+el.value;
+    if(key==='hglow'&&heroCore){ heroCore.material.uniforms.uIntensity.value=1.3*state.hglow; heroHalo.material.uniforms.uIntensity.value=0.45*state.hglow; }
+    if(key==='hsize'&&heroCore){ heroCore.material.uniforms.uSizeScale.value=1.0*state.hsize; heroHalo.material.uniforms.uSizeScale.value=2.4*state.hsize; }
+    if(key==='sglow'&&sCore){ sCore.material.uniforms.uIntensity.value=1.35*state.sglow; sHalo.material.uniforms.uIntensity.value=0.45*state.sglow; trailPoints.material.uniforms.uIntensity.value=0.45*state.sglow; }
+    show(); }); show(); }
+['hglow','hsize','hdiss','hspin','sep','ali','coh','pull','sglow'].forEach(k=>bindRange(k, k));
+bindRange('count','count'); bindRange('spd','speed');
+$('count').addEventListener('change',()=>buildSwarm(+$('count').value));
+$('palette').addEventListener('change',e=>state.palette=e.target.value);
+$('herocol').addEventListener('change',e=>{ state.herocol=e.target.value; recolorHero(); });
+function toggle(id,key){ $(id).addEventListener('click',()=>{ state[key]=!state[key]; $(id).classList.toggle('on',state[key]); }); }
+toggle('showhero','showhero'); toggle('showswarm','showswarm'); toggle('trails','trails');
+$('orbit').addEventListener('click',()=>{ controls.autoRotate=!controls.autoRotate; $('orbit').classList.toggle('on',controls.autoRotate); });
+$('pause').addEventListener('click',()=>{ state.paused=!state.paused; $('pause').classList.toggle('on',state.paused); $('pause').textContent=state.paused?'Play':'Pause'; });
+$('reset').addEventListener('click',()=>{ buildSwarm(state.count); if(heroGroup)heroGroup.rotation.set(0,0,0); });
+
+addEventListener('resize',()=>{ camera.aspect=innerWidth/innerHeight; camera.updateProjectionMatrix(); renderer.setSize(innerWidth,innerHeight); });
+
+// ---------- loop ----------
+buildSwarm(state.count);
+let last=performance.now(), fAcc=0, fCnt=0;
+function loop(now){
+  requestAnimationFrame(loop);
+  const dt=Math.min((now-last)/1000,0.05); last=now;
+  if(!state.paused) stepSwarm(dt);
+  updateHero(dt);
+  controls.update(); renderer.render(scene,camera);
+  fAcc+=dt; fCnt++;
+  if(fAcc>0.5){ $('fps').textContent=Math.round(fCnt/fAcc)+' fps'+(heroN?' · '+Math.round(heroN/1000)+'k fly':'')+' · '+boids.length+' swarm'; fAcc=0; fCnt=0; }
+}
+requestAnimationFrame(loop);
+</script>
+</body>
+</html>

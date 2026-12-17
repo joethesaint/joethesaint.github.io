@@ -273,6 +273,41 @@
       tags: ['Three.js', 'ASCII Art', 'Vanilla JS']
     },
     {
+      title: 'Genetic Architecture — DNA Helix',
+      demo: 'https://joethesaint.github.io/dna-helix/',
+      github: '#',
+      desc: 'An interactive DNA double helix you can reshape live — morph, radius and rotation sliders, swappable themes, and a MUTATE control. An early generative piece, built with p5.js.',
+      tags: ['p5.js', 'Generative', 'Interactive', 'DNA']
+    },
+    {
+      title: 'DNA Replication Fork',
+      demo: 'https://joethesaint.github.io/dna-fork/',
+      github: '#',
+      desc: 'A 3D molecular visualization of the DNA replication fork — leading and lagging strands, Okazaki fragments, RNA primer, helicase and polymerase, each labelled, built with Three.js.',
+      tags: ['Three.js', 'Molecular Bio', 'Visualization']
+    },
+    {
+      title: 'Gaussian Boids — a worldview',
+      demo: 'https://joethesaint.github.io/gaussian-boids/',
+      github: '#',
+      desc: 'Flocking rendered as soft gaussian splats — layered glow, motion-driven colour, trails and live flocking controls, in a dark cosmic field. A worldview built to be restyled.',
+      tags: ['Three.js', 'GLSL', 'Gaussian Splats', 'Simulation']
+    },
+    {
+      title: 'Fruitfly World',
+      demo: 'https://joethesaint.github.io/fruitfly-world/',
+      github: '#',
+      desc: 'A fruitfly rendered as a cloud of gaussian splats at the centre of a swarm that orbits it — the fly as hero, the flock as its living halo. Three.js with a real 3D fly mesh.',
+      tags: ['Three.js', 'Gaussian Splats', '3D Models']
+    },
+    {
+      title: 'Boidy — Flocking Ecosystem',
+      demo: 'https://joethesaint.github.io/boidy/',
+      github: '#',
+      desc: 'A cinematic boids ecosystem: fish and birds, predators that learn, energy and reproduction, trails, bloom and film-grain post-processing, over a spatial hash grid.',
+      tags: ['Three.js', 'Ecosystem', 'Post-processing', 'Simulation']
+    },
+    {
       title: 'Out of Office',
       demo: 'https://joethesaint.github.io/out-of-office/',
       github: '#',

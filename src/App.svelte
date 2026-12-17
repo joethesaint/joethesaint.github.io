@@ -239,6 +239,13 @@
       tags: ['Three.js', 'GLSL', 'Spatial Hashing', 'Simulation']
     },
     {
+      title: 'Bliss, alive',
+      demo: 'https://joethesaint.github.io/bliss-alive/',
+      github: 'https://github.com/joethesaint/bliss-alive',
+      desc: 'The Windows XP Bliss hill rebuilt in real time, with up to 1,000 flocking fruit flies.',
+      tags: ['Three.js', 'GLSL', 'Boids', 'Simulation']
+    },
+    {
       title: 'The Proof Machine',
       demo: 'https://joethesaint.github.io/proof-machine/',
       github: '#',

@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow">
+<title>Studio preview</title>
+<link rel="icon" href="data:,">
+<style>
+  :root { --bg: #07080c; --ink: #e9ecf5; --dim: #a9afc2; --panel: rgba(10, 11, 16, 0.78); }
+  html, body { margin: 0; height: 100%; background: var(--bg); color: var(--ink); font: 12px/1.4 ui-monospace, Menlo, monospace; overflow: hidden; }
+  canvas { display: block; touch-action: none; }
+  #load { position: fixed; inset: 0; display: grid; place-items: center; color: var(--dim); letter-spacing: .1em; }
+  body.ready #load { display: none; }
+  #ui { position: fixed; right: max(12px, env(safe-area-inset-right)); top: max(12px, env(safe-area-inset-top)); display: flex; gap: 8px; }
+  #ui button { min-height: 40px; padding: 0 14px; border-radius: 8px; border: 1px solid #3a3f4d; background: var(--panel); color: var(--ink);
+               font: 700 12px ui-monospace, Menlo, monospace; letter-spacing: .06em; cursor: pointer; }
+  #ui button:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+  #hint { position: fixed; left: 12px; top: max(12px, env(safe-area-inset-top)); color: var(--dim); max-width: 46vw; }
+  #credit { position: fixed; left: 12px; right: 12px; bottom: max(8px, env(safe-area-inset-bottom)); color: var(--dim); font-size: 10px; }
+  #credit a { color: inherit; }
+</style>
+</head>
+<body>
+<div id="load">LOADING…</div>
+<div id="hint">Drag to orbit · pinch or scroll to zoom</div>
+<div id="ui"><button id="tour" type="button" aria-pressed="true">Explore</button><button id="reset" type="button">Reset</button></div>
+<div id="credit">Characters and props by <a href="https://polyfork.dev" rel="noopener">Polyfork</a>, <a href="https://creativecommons.org/licenses/by/4.0/" rel="noopener">CC BY 4.0</a> · dances: Mixamo</div>
+<script type="module" src="app.js"></script>
+</body>
+</html>

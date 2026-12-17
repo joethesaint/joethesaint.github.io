@@ -239,6 +239,13 @@
       tags: ['Three.js', 'GLSL', 'Spatial Hashing', 'Simulation']
     },
     {
+      title: 'Bliss, alive',
+      demo: 'https://joethesaint.github.io/bliss-alive/',
+      github: 'https://github.com/joethesaint/boids_algo_sim',
+      desc: 'The Windows XP Bliss hill rebuilt in real time, then and now, with a flock of fruit flies living in it. GPU-skinned flies steered by my boids, perching on grass seed heads; procedural meadow, cumulus and cloud shadows, a reflecting pond, a film-style shot director and a fly\'s-eye view. Tunes itself to the device.',
+      tags: ['Three.js', 'GLSL', 'Boids', 'Real-time rendering']
+    },
+    {
       title: 'The Proof Machine',
       demo: 'https://joethesaint.github.io/proof-machine/',
       github: '#',

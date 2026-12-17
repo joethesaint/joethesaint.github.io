@@ -1,0 +1,291 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>DNA Replication Fork - Three.js</title>
+    <style>
+        body { margin: 0; overflow: hidden; background-color: #111; }
+        canvas { display: block; }
+        #info {
+            position: absolute;
+            top: 10px;
+            width: 100%;
+            text-align: center;
+            color: #fff;
+            font-family: Arial, sans-serif;
+            font-size: 16px;
+        }
+        #legend {
+            position: absolute;
+            bottom: 10px;
+            left: 10px;
+            color: #fff;
+            font-family: Arial, sans-serif;
+            background-color: rgba(0,0,0,0.5);
+            padding: 10px;
+            border-radius: 5px;
+        }
+        .legend-item { display: flex; align-items: center; margin-bottom: 5px; }
+        .legend-color { width: 15px; height: 15px; margin-right: 10px; border: 1px solid #555; }
+    </style>
+</head>
+<body>
+    <div id="info">DNA Replication Fork Visualization</div>
+    <div id="legend">
+        <div class="legend-item"><div class="legend-color" style="background-color: #4169E1;"></div>Parent DNA</div>
+        <div class="legend-item"><div class="legend-color" style="background-color: #32CD32;"></div>Leading Strand</div>
+        <div class="legend-item"><div class="legend-color" style="background-color: #FFD700;"></div>Lagging Strand (Okazaki Fragments)</div>
+        <div class="legend-item"><div class="legend-color" style="background-color: #DC143C;"></div>RNA Primer</div>
+        <div class="legend-item"><div class="legend-color" style="background-color: #9370DB;"></div>Helicase</div>
+        <div class="legend-item"><div class="legend-color" style="background-color: #FF8C00;"></div>DNA Polymerase</div>
+    </div>
+
+    <script type="importmap">
+        {
+            "imports": {
+                "three": "https://unpkg.com/three@0.160.0/build/three.module.js",
+                "three/addons/": "https://unpkg.com/three@0.160.0/examples/jsm/"
+            }
+        }
+    </script>
+
+    <script type="module">
+        import * as THREE from 'three';
+        import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+
+        // --- SCENE SETUP ---
+        const scene = new THREE.Scene();
+        const camera = new THREE.PerspectiveCamera(75, window.innerWidth / window.innerHeight, 0.1, 1000);
+        camera.position.set(0, 0, 25);
+
+        const renderer = new THREE.WebGLRenderer({ antialias: true });
+        renderer.setSize(window.innerWidth, window.innerHeight);
+        renderer.setPixelRatio(window.devicePixelRatio);
+        document.body.appendChild(renderer.domElement);
+
+        // --- CONTROLS ---
+        const controls = new OrbitControls(camera, renderer.domElement);
+        controls.target.set(0, 0, 0);
+        controls.enableDamping = true;
+        controls.dampingFactor = 0.05;
+
+        // --- LIGHTING ---
+        const ambientLight = new THREE.AmbientLight(0xffffff, 0.6);
+        scene.add(ambientLight);
+        const directionalLight = new THREE.DirectionalLight(0xffffff, 0.9);
+        directionalLight.position.set(10, 20, 0);
+        scene.add(directionalLight);
+
+        // --- MATERIALS & GEOMETRIES ---
+        const materials = {
+            parent: new THREE.MeshStandardMaterial({ color: 0x4169E1, roughness: 0.5 }), // Royal Blue
+            leading: new THREE.MeshStandardMaterial({ color: 0x32CD32, roughness: 0.5 }), // Lime Green
+            lagging: new THREE.MeshStandardMaterial({ color: 0xFFD700, roughness: 0.5 }), // Gold - FIXED: Removed extra period
+            primer: new THREE.MeshStandardMaterial({ color: 0xDC143C, roughness: 0.5 }), // Crimson
+            base: new THREE.MeshStandardMaterial({ color: 0x808080, roughness: 0.5 }), // Grey
+            helicase: new THREE.MeshStandardMaterial({ color: 0x9370DB, roughness: 0.3, metalness: 0.2 }), // Medium Purple
+            polymerase: new THREE.MeshStandardMaterial({ color: 0xFF8C00, roughness: 0.3, metalness: 0.2 }), // Dark Orange
+        };
+
+        const geometries = {
+            strand: new THREE.CylinderGeometry(0.3, 0.3, 1, 8),
+            base: new THREE.CylinderGeometry(0.1, 0.1, 4, 8),
+            enzyme: new THREE.IcosahedronGeometry(2, 1),
+            helicase: new THREE.TorusGeometry(2.5, 0.5, 16, 100),
+        };
+
+        const replicationFork = new THREE.Group();
+        scene.add(replicationFork);
+
+        const STRAND_RADIUS = 2;
+        const TURN_HEIGHT = 10;
+        const BASE_PAIR_COUNT_PER_TURN = 10;
+
+        // --- HELPER FUNCTIONS ---
+        function createStrand(material, length, isReversed) {
+            const strand = new THREE.Group();
+            const pointsPerTurn = BASE_PAIR_COUNT_PER_TURN * 2;
+            const totalPoints = Math.floor(pointsPerTurn * (length / TURN_HEIGHT));
+
+            for (let i = 0; i < totalPoints; i++) {
+                const y = (i / pointsPerTurn) * TURN_HEIGHT;
+                const angle = (i / pointsPerTurn) * Math.PI * 2 * (isReversed ? -1 : 1);
+                
+                const segment = new THREE.Mesh(geometries.strand, material);
+                segment.position.y = y;
+                segment.position.x = STRAND_RADIUS * Math.cos(angle);
+                segment.position.z = STRAND_RADIUS * Math.sin(angle);
+                
+                // Fix the orientation
+                const up = new THREE.Vector3(0, 1, 0);
+                const lookAtPos = new THREE.Vector3(
+                    STRAND_RADIUS * Math.cos(angle + 0.01),
+                    y,
+                    STRAND_RADIUS * Math.sin(angle + 0.01)
+                );
+                segment.lookAt(lookAtPos);
+                segment.rotateX(Math.PI / 2);
+                
+                strand.add(segment);
+            }
+            return strand;
+        }
+
+        function createBasePairs(material, length) {
+            const pairs = new THREE.Group();
+            const totalPairs = Math.floor(BASE_PAIR_COUNT_PER_TURN * (length / TURN_HEIGHT));
+
+            for (let i = 0; i < totalPairs; i++) {
+                const y = (i / BASE_PAIR_COUNT_PER_TURN) * TURN_HEIGHT;
+                const angle = (i / BASE_PAIR_COUNT_PER_TURN) * Math.PI * 2;
+
+                const pair = new THREE.Mesh(geometries.base, material);
+                pair.position.y = y;
+                pair.position.x = STRAND_RADIUS * Math.cos(angle);
+                pair.position.z = STRAND_RADIUS * Math.sin(angle);
+                pair.rotation.x = Math.PI / 2;
+                pair.rotation.z = angle + Math.PI / 2;
+                pairs.add(pair);
+            }
+            return pairs;
+        }
+
+        // --- BUILD THE REPLICATION FORK ---
+
+        // 1. Parent DNA (unreplicated part)
+        const parentDNALength = 30;
+        const parentDNA = new THREE.Group();
+        parentDNA.add(createStrand(materials.parent, parentDNALength, false));
+        parentDNA.add(createStrand(materials.parent, parentDNALength, true));
+        parentDNA.add(createBasePairs(materials.base, parentDNALength));
+        parentDNA.position.y = 0;
+        replicationFork.add(parentDNA);
+
+        // 2. Separated Parent Strands
+        const separatedLength = 25;
+        const separatedParentTop = createStrand(materials.parent, separatedLength, false);
+        const separatedParentBottom = createStrand(materials.parent, separatedLength, true);
+        
+        separatedParentTop.children.forEach(c => c.position.x += 5);
+        separatedParentBottom.children.forEach(c => c.position.x -= 5);
+
+        const separatedGroup = new THREE.Group();
+        separatedGroup.add(separatedParentTop);
+        separatedGroup.add(separatedParentBottom);
+        separatedGroup.position.y = -separatedLength;
+        replicationFork.add(separatedGroup);
+
+        // 3. Leading Strand
+        const leadingStrand = new THREE.Group();
+        const newLeadingStrand = createStrand(materials.leading, separatedLength, true);
+        newLeadingStrand.children.forEach(c => c.position.x += 5);
+        const leadingBasePairs = createBasePairs(materials.base, separatedLength);
+        leadingBasePairs.children.forEach(c => {
+            c.position.x += 2.5;
+            c.position.z += 0.5;
+        });
+
+        leadingStrand.add(newLeadingStrand);
+        leadingStrand.add(leadingBasePairs);
+        leadingStrand.position.y = -separatedLength;
+        replicationFork.add(leadingStrand);
+
+        // 4. Lagging Strand (Okazaki Fragments)
+        const laggingStrand = new THREE.Group();
+        const fragmentCount = 4;
+        const fragmentLength = separatedLength / fragmentCount;
+
+        for (let i = 0; i < fragmentCount; i++) {
+            const fragment = new THREE.Group();
+            const startY = -fragmentLength * (i + 1);
+
+            // Okazaki fragment
+            const okazaki = createStrand(materials.lagging, fragmentLength * 0.8, false);
+            okazaki.position.y = startY + fragmentLength * 0.2; // leave space for primer
+            
+            // RNA Primer
+            const primer = createStrand(materials.primer, fragmentLength * 0.2, false);
+            primer.position.y = startY;
+            
+            // Base pairs for this fragment
+            const fragmentBases = createBasePairs(materials.base, fragmentLength);
+            fragmentBases.children.forEach(c => {
+                c.position.x -= 2.5;
+                c.position.z -= 0.5;
+            });
+            fragmentBases.position.y = startY;
+
+            fragment.add(okazaki);
+            fragment.add(primer);
+            fragment.add(fragmentBases);
+            
+            // Position the fragment components
+            fragment.children.forEach(g => {
+                if (g.children) {
+                    g.children.forEach(c => c.position.x -= 5);
+                }
+            });
+            
+            fragment.position.y = startY;
+            laggingStrand.add(fragment);
+        }
+        replicationFork.add(laggingStrand);
+
+        // 5. Enzymes
+        const helicase = new THREE.Mesh(geometries.helicase, materials.helicase);
+        helicase.rotation.x = Math.PI / 2;
+        helicase.position.y = -15;
+        replicationFork.add(helicase);
+
+        const polymeraseLeading = new THREE.Mesh(geometries.enzyme, materials.polymerase);
+        polymeraseLeading.position.set(2.5, -10, 0);
+        replicationFork.add(polymeraseLeading);
+
+        const polymeraseLagging = new THREE.Mesh(geometries.enzyme, materials.polymerase);
+        polymeraseLagging.position.set(-2.5, -fragmentLength, 0);
+        replicationFork.add(polymeraseLagging);
+
+        // --- ANIMATION ---
+        const clock = new THREE.Clock();
+
+        function animate() {
+            requestAnimationFrame(animate);
+            const delta = clock.getDelta();
+            const time = clock.getElapsedTime();
+
+            controls.update();
+
+            // Animate fork opening
+            const speed = 0.5;
+            replicationFork.position.y += speed * delta;
+            if (replicationFork.position.y > TURN_HEIGHT) {
+                replicationFork.position.y = 0;
+            }
+
+            // Animate lagging strand polymerase jumping
+            const fragmentCycleTime = 3; // seconds per fragment
+            const currentFragment = Math.floor((time % (fragmentCount * fragmentCycleTime)) / fragmentCycleTime);
+            polymeraseLagging.position.y = -fragmentLength * (currentFragment + 1) + fragmentLength/2;
+            
+            // Gentle rotation
+            helicase.rotation.z += delta * 0.5;
+            polymeraseLeading.rotation.y += delta * 0.3;
+            polymeraseLagging.rotation.y -= delta * 0.3;
+
+            renderer.render(scene, camera);
+        }
+
+        // --- RESIZE HANDLER ---
+        window.addEventListener('resize', () => {
+            camera.aspect = window.innerWidth / window.innerHeight;
+            camera.updateProjectionMatrix();
+            renderer.setSize(window.innerWidth, window.innerHeight);
+        });
+
+        // Start animation
+        animate();
+
+    </script>
+</body>
+</html>

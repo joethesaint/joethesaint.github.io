@@ -8,23 +8,26 @@
 <link rel="icon" href="data:,">
 <style>
   :root { --bg: #07080c; --ink: #e9ecf5; --dim: #a9afc2; --panel: rgba(10, 11, 16, 0.78); }
-  html, body { margin: 0; height: 100%; background: var(--bg); color: var(--ink); font: 12px/1.4 ui-monospace, Menlo, monospace; overflow: hidden; }
+  html, body { margin: 0; height: 100%; background: var(--bg); color: var(--ink); font: 12px/1.4 ui-monospace, Menlo, monospace; overflow: hidden; overscroll-behavior: none; }
   canvas { display: block; touch-action: none; }
   #load { position: fixed; inset: 0; display: grid; place-items: center; color: var(--dim); letter-spacing: .1em; }
   body.ready #load { display: none; }
   #ui { position: fixed; right: max(12px, env(safe-area-inset-right)); top: max(12px, env(safe-area-inset-top)); display: flex; gap: 8px; }
-  #ui button { min-height: 40px; padding: 0 14px; border-radius: 8px; border: 1px solid #3a3f4d; background: var(--panel); color: var(--ink);
+  #ui button { min-height: 44px; min-width: 44px; touch-action: manipulation; padding: 0 14px; border-radius: 8px; border: 1px solid #3a3f4d; background: var(--panel); color: var(--ink);
                font: 700 12px ui-monospace, Menlo, monospace; letter-spacing: .06em; cursor: pointer; }
   #ui button:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
-  #hint { position: fixed; left: 12px; top: max(12px, env(safe-area-inset-top)); color: var(--dim); max-width: 46vw; }
+  #hint { position: fixed; left: 12px; top: max(12px, env(safe-area-inset-top)); color: var(--dim); max-width: 46vw; pointer-events: none; text-shadow: 0 1px 3px #000; }
+  .fine { display: none; }
+  @media (hover: hover) and (pointer: fine) { .fine { display: inline; } .touch { display: none; } }
+  @media (max-width: 640px) { #hint { top: calc(max(12px, env(safe-area-inset-top)) + 54px); right: 12px; max-width: none; text-align: right; } }
   #credit { position: fixed; left: 12px; right: 12px; bottom: max(8px, env(safe-area-inset-bottom)); color: var(--dim); font-size: 10px; }
   #credit a { color: inherit; }
 </style>
 </head>
 <body>
 <div id="load">LOADING…</div>
-<div id="hint">Drag to orbit · pinch or scroll to zoom</div>
-<div id="ui"><button id="tour" type="button" aria-pressed="true">Explore</button><button id="reset" type="button">Reset</button></div>
+<div id="hint"><span class="touch">Tap floor: walk · drag: look · pinch: zoom</span><span class="fine">Click the floor or press the arrow keys to walk · drag to look · scroll to zoom · &lt; &gt; to turn</span></div>
+<div id="ui"><button id="tour" type="button" aria-pressed="true">Explore</button><button id="centre" type="button" aria-label="Centre the camera on your raver; press twice to walk back to the middle of the floor">Centre</button><button id="reset" type="button">Reset</button></div>
 <div id="credit">Characters and props by <a href="https://polyfork.dev" rel="noopener">Polyfork</a>, <a href="https://creativecommons.org/licenses/by/4.0/" rel="noopener">CC BY 4.0</a> · dances: Mixamo</div>
 <script type="module" src="app.js"></script>
 </body>

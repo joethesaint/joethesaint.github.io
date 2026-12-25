@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>DNA Helix Visualization | Antigravity</title>
+    <meta name="description" content="A beautiful, interactive 3D-inspired DNA helix visualization created with p5.js.">
+    <link rel="stylesheet" href="style.css">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/p5.js/1.6.0/p5.min.js"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;600&display=swap" rel="stylesheet">
+</head>
+
+<body>
+    <div class="ui-container">
+        <h1>Genetic Architecture</h1>
+        <p>Interactive DNA Double Helix Visualization</p>
+
+        <div class="control-group">
+            <div class="slider-item">
+                <label>Theme</label>
+                <select id="theme-select" class="action-select">
+                    <option value="neon">Neon Cipher</option>
+                    <option value="bio">Biological</option>
+                    <option value="gold">Ancient Gold</option>
+                    <option value="mono">Deep Mono</option>
+                </select>
+            </div>
+            <div class="slider-item">
+                <label>Rotation Speed</label>
+                <input type="range" id="speed-slider" min="0" max="0.05" step="0.001" value="0.015">
+            </div>
+            <div class="slider-item">
+                <label>Helix Radius</label>
+                <input type="range" id="radius-slider" min="50" max="300" step="1" value="120">
+            </div>
+            <div class="slider-item">
+                <label>Structural Morph</label>
+                <input type="range" id="morph-slider" min="-1" max="1" step="0.01" value="1">
+            </div>
+            <div class="slider-item">
+                <div style="display: flex; justify-content: space-between; align-items: center;">
+                    <label>Auto-Heartbeat</label>
+                    <input type="checkbox" id="pulse-toggle" checked>
+                </div>
+            </div>
+            <div class="slider-item">
+                <div style="display: flex; justify-content: space-between; align-items: center;">
+                    <label>Show Bonds</label>
+                    <input type="checkbox" id="bonds-toggle" checked>
+                </div>
+            </div>
+        </div>
+
+        <div class="controls">
+            <div class="stat">
+                <span class="label">Status</span>
+                <span class="value" id="status-text">STABLE</span>
+            </div>
+            <div class="stat">
+                <span class="label">Performance</span>
+                <span class="value" id="fps-text">60 FPS</span>
+            </div>
+        </div>
+
+        <div class="control-group">
+            <div class="slider-item">
+                <div style="display: flex; justify-content: space-between; align-items: center;">
+                    <label>High Perf Mode</label>
+                    <input type="checkbox" id="perf-toggle" checked>
+                </div>
+            </div>
+        </div>
+
+        <div style="display: flex; gap: 10px; margin-top: 10px; pointer-events: all;">
+            <button id="mutate-btn" class="action-btn">Mutate</button>
+            <button id="snapshot-btn" class="action-btn" style="border-color: #fff; color: #fff;">Export</button>
+        </div>
+    </div>
+    <div id="canvas-container"></div>
+    <script src="sketch.js"></script>
+</body>
+
+</html>

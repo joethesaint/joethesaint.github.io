@@ -232,6 +232,13 @@
 
   const projects = [
     {
+      title: 'Bliss, alive',
+      demo: 'https://joethesaint.github.io/bliss-alive/',
+      github: 'https://github.com/joethesaint/bliss-alive',
+      desc: 'An interactive Drosophila flybody boid swarm built with Three.js.',
+      tags: ['Three.js', 'Boids', 'Simulation']
+    },
+    {
       title: 'Boids Flocking Simulation',
       demo: 'https://joethesaint.github.io/boids_algo_sim/',
       github: 'https://github.com/joethesaint/boids_algo_sim',
